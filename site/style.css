@@ -617,3 +617,20 @@ code { hyphens: none; font-size: .85em; font-family: ui-monospace, Menlo, monosp
   .knot-corner.tl { left: 14px; } .knot-corner.tr { right: 14px; }
 }
 @media print { .knot-band, .knot-corner, .medallion { display: none; } }
+
+/* back to contents, top-left of every recipe */
+.back {
+  position: absolute;
+  top: 22px;
+  left: clamp(26px, 4vw, 60px);
+  font: italic 16px var(--fell);
+  text-decoration: none;
+  color: var(--ink-faint);
+}
+.back:hover { color: var(--rubric); text-decoration: underline; }
+.page-nav span:nth-child(2) { text-align: center; }
+.page-nav span:last-child { text-align: right; }
+.page-nav span { flex: 1; }
+.provenance { text-align: center; font: italic 15.5px var(--fell); color: var(--ink-faint); margin: .2em 0 0; }
+@media (max-width: 820px) { .back { top: 14px; left: 20px; } }
+@media print { .back, .provenance a { display: none; } }

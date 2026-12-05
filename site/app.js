@@ -283,6 +283,7 @@ function renderRecipe(slug, animate) {
   const tools = r.cookware.filter((c) => c.listed);
 
   const v = `
+    <a class="back" href="#/">← Contents</a>
     <p class="kicker">Recipe the ${esc(roman(idx + 1))}</p>
     <h1>${esc(r.title)}</h1>
     ${fleuron()}
@@ -298,6 +299,8 @@ function renderRecipe(slug, animate) {
           ${serves !== base ? `<button class="reset">as written (${base})</button>` : ""}
         </span>` : ""}
     </div>
+    ${r.source || r.author ? `<p class="provenance">${r.author ? `By ${esc(r.author)}` : ""}${r.author && r.source ? " · " : ""}${
+      r.source ? (r.source.url ? `<a href="${esc(r.source.url)}" target="_blank" rel="noopener">${esc(r.source.name || "Source")}</a>` : esc(r.source.name)) : ""}</p>` : ""}
     ${r.tags.length ? `<ul class="tags recipe-tags">${r.tags.map((t) => `<li><a class="tag" href="#/?tag=${encodeURIComponent(t)}">${esc(t)}</a></li>`).join("")}</ul>` : ""}
 
     <h2>Ingredients</h2>
@@ -325,8 +328,9 @@ function renderRecipe(slug, animate) {
     ${method}
     ${fleuron("✥")}
     <nav class="page-nav">
-      <span>${prev ? `<a href="#/r/${encodeURIComponent(prev.slug)}">← ${esc(prev.title)}</a>` : `<a href="#/">← Contents</a>`}</span>
-      <span>${next ? `<a href="#/r/${encodeURIComponent(next.slug)}">${esc(next.title)} →</a>` : `<a href="#/">Contents →</a>`}</span>
+      <span>${prev ? `<a href="#/r/${encodeURIComponent(prev.slug)}">← ${esc(prev.title)}</a>` : ""}</span>
+      <span><a href="#/">Contents</a></span>
+      <span>${next ? `<a href="#/r/${encodeURIComponent(next.slug)}">${esc(next.title)} →</a>` : ""}</span>
     </nav>
     <p class="amend"><a href="${esc(editURL)}" target="_blank" rel="noopener">✎ Amend this recipe</a></p>
     ${folio(page + 1, "Method")}`;
