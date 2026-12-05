@@ -31,7 +31,9 @@ the website keeps showing the last good version until it's fixed.
 ---
 title: Smoky Black Bean & Sweet Potato Chilli
 servings: 4
-tags: [chilli, vegetarian, winter]
+course: dinner
+diet: vegetarian
+tags: [chilli, vegan-option, winter]
 time: 1 hour
 description: A rich, warming chilli with chipotle, cocoa and cinnamon.
 ---
@@ -56,10 +58,19 @@ Scatter with @?fresh coriander{} to serve.
 | `> text` | note |
 | `== Sauce ==` | section heading |
 
+`course` decides where a recipe sits in the contents: **breakfast**, **lunch**
+and **dinner** always appear; any other course (e.g. `pudding`) gets its own
+heading; recipes with no course go under *Sundries*. Use a list,
+`course: [lunch, dinner]`, to file a recipe under both.
+
+`diet: vegetarian` or `diet: vegan` (or the same word in `tags`) adds the
+**V** / **VG** mark and makes the recipe show under the Vegetarian/Vegan
+filters. The tag `vegan-option` adds a dashed **VG**, meaning "can be made vegan".
+
 Leave a blank line between steps. Quantities scale with the servings stepper,
-so write them for the `servings` you give. `title`, `servings`, `tags`, `time`
-and `description` are standard Cooklang metadata keys; `author`, `source`,
-`course`, `cuisine` and `difficulty` are also understood. Full syntax:
+so write them for the `servings` you give. `title`, `servings`, `course`, `diet`,
+`tags`, `time` and `description` are standard Cooklang metadata keys; `author`,
+`source`, `cuisine` and `difficulty` are also understood. Full syntax:
 https://cooklang.org/docs/spec/
 
 ## Working on the site
@@ -76,5 +87,8 @@ npm run serve     # build and serve at http://localhost:4173
   `dist/data/recipes.json` next to a copy of `site/`.
 - `site/` is the static front end: `index.html`, `style.css`, `app.js`.
   No framework and no build step for the front end.
+- `scripts/knots.mjs` draws the Celtic knotwork in `site/knots/` from
+  parametric curves, weaving every crossing over-under. Run `npm run knots`
+  after changing it; the SVGs are committed.
 - `.github/workflows/pages.yml` runs the check and build on every push and
   pull request, and deploys `main` to GitHub Pages.

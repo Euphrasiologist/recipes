@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Our recipe book: Cooklang files built into a static website.",
   "scripts": {
+    "knots": "node scripts/knots.mjs",
     "build": "node --no-warnings scripts/build.mjs",
     "check": "node --no-warnings scripts/build.mjs --check",
     "serve": "npm run build && npx --yes serve@14.2.4 dist -l 4173"

@@ -103,86 +103,127 @@ const allTags = () => [...new Set(book.recipes.flatMap((r) => r.tags))].sort();
 
 // ---------------------------------------------------------------- title page + contents
 
-const EMBLEM = `
-<svg class="emblem" viewBox="0 0 120 120" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round">
-  <circle cx="60" cy="60" r="56" stroke-width="1.5"/>
-  <circle cx="60" cy="60" r="50" stroke-width=".8"/>
-  <g stroke-width="2.2">
-    <path d="M38 34c-5 6-4 15 3 18l40 40"/>
-    <path d="M41 52c7-1 12-7 11-14" stroke-width="1.6"/>
-    <path d="M82 30 44 88"/><path d="M76 30l-6 9M88 34l-9 6M84 28l-8 12" stroke-width="1.6"/>
-  </g>
-  <g stroke-width="1" opacity=".8">
-    <path d="M22 60c4-6 4-12 0-18M98 60c-4-6-4-12 0-18M22 66c4 6 4 12 0 18M98 66c-4 6-4 12 0 18"/>
-  </g>
-  <circle cx="60" cy="14" r="1.8" fill="currentColor"/><circle cx="60" cy="106" r="1.8" fill="currentColor"/>
-</svg>`;
+// Little roundels for the diet marks, as on an old menu card.
+function dietMarks(r) {
+  const out = [];
+  if (r.vegan) out.push(`<span class="diet vg" title="Vegan">VG</span>`);
+  else if (r.vegetarian) out.push(`<span class="diet v" title="Vegetarian">V</span>`);
+  if (r.veganOption) out.push(`<span class="diet vg opt" title="Can be made vegan">VG</span>`);
+  return out.join("");
+}
 
-function contentsList(tag, q) {
+const COURSES = ["breakfast", "lunch", "dinner"];
+const titleCase = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
+
+function matches(r, { tag, q, diet }) {
+  if (tag && !r.tags.includes(tag)) return false;
+  if (diet === "vegetarian" && !r.vegetarian) return false;
+  if (diet === "vegan" && !(r.vegan || r.veganOption)) return false;
   const needle = q.trim().toLowerCase();
-  const items = book.recipes
-    .map((r, i) => ({ r, page: 2 * i + 1 }))
-    .filter(({ r }) => !tag || r.tags.includes(tag))
-    .filter(({ r }) =>
-      !needle ||
-      [r.title, r.description, ...r.tags, ...r.ingredients.map((i) => i.name)].join(" ").toLowerCase().includes(needle),
-    );
-  if (!items.length) return `<p class="empty">No recipe in this book answers to that.</p>`;
-  return `<ol class="toc">${items
-    .map(({ r, page }) => `
-      <li><a href="#/r/${encodeURIComponent(r.slug)}">
-        <span class="t">${esc(r.title)}</span><span class="dots"></span><span class="pg">${page}</span></a>
-        ${r.description ? `<p class="blurb">${esc(r.description)}${r.minutes ? ` · ${esc(fmtMinutes(r.minutes))}` : ""}</p>` : ""}
-      </li>`)
-    .join("")}</ol>`;
+  if (!needle) return true;
+  return [r.title, r.description, ...r.tags, ...r.course, ...r.diet, ...r.ingredients.map((i) => i.name)]
+    .join(" ").toLowerCase().includes(needle);
+}
+
+function contentsList(filters) {
+  const all = book.recipes.map((r, i) => ({ r, page: 2 * i + 1 }));
+  const shown = all.filter(({ r }) => matches(r, filters));
+  const filtering = filters.tag || filters.q.trim() || filters.diet;
+
+  // Breakfast, lunch, dinner first; then any other course (pudding, …); then the rest.
+  const others = [...new Set(book.recipes.flatMap((r) => r.course))].filter((c) => !COURSES.includes(c)).sort();
+  const groups = [...COURSES, ...others].map((c) => ({
+    name: titleCase(c),
+    items: shown.filter(({ r }) => r.course.includes(c)),
+  }));
+  groups.push({ name: "Sundries", items: shown.filter(({ r }) => !r.course.length) });
+
+  const entry = ({ r, page }) => `
+    <li><a href="#/r/${encodeURIComponent(r.slug)}">
+      <span class="t">${esc(r.title)}${dietMarks(r)}</span><span class="dots"></span><span class="pg">${page}</span></a>
+      ${r.description ? `<p class="blurb">${esc(r.description)}${r.minutes ? ` · ${esc(fmtMinutes(r.minutes))}` : ""}</p>` : ""}
+    </li>`;
+
+  const body = groups
+    .filter((g) => g.items.length || (!filtering && COURSES.includes(g.name.toLowerCase())))
+    .map((g) => `
+      <section class="course">
+        <h3>${esc(g.name)}</h3>
+        ${g.items.length ? `<ol class="toc">${g.items.map(entry).join("")}</ol>` : `<p class="none">Nothing written here yet.</p>`}
+      </section>`)
+    .join("");
+
+  const count = filtering ? `<p class="found">${shown.length} of ${all.length} recipe${all.length === 1 ? "" : "s"}</p>` : "";
+  if (!shown.length) return `${count}<p class="empty">No recipe in this book answers to that.</p>`;
+  return count + body;
 }
 
 function renderIndex(params, animate) {
-  const tag = params.get("tag") || "";
-  const q = params.get("q") || "";
+  const filters = { tag: params.get("tag") || "", q: params.get("q") || "", diet: params.get("diet") || "" };
   const n = book.recipes.length;
   const tags = allTags();
 
   const v = `
     <div class="title-page">
+      <img class="knot-band" src="knots/band.svg" alt="" aria-hidden="true">
       <p class="kicker">being a collection of</p>
       <h1>Our Recipe Book</h1>
       <p class="sub">Receipts tried, tasted &amp; set down for keeping</p>
-      ${EMBLEM}
-      <input class="search" id="search" type="search" placeholder="Seek a dish or an ingredient…" value="${esc(q)}" aria-label="Search recipes">
+      <div class="medallion" aria-hidden="true">
+        <img class="knot-ring" src="knots/ring.svg" alt="">
+        <img class="knot-heart" src="knots/triquetra.svg" alt="">
+      </div>
       ${tags.length ? `
         <h3>Index of subjects</h3>
         <ul class="tags">${tags
-          .map((t) => `<li><button class="tag" data-tag="${esc(t)}" aria-pressed="${t === tag}">${esc(t)}</button></li>`)
+          .map((t) => `<li><button class="tag" data-tag="${esc(t)}" aria-pressed="${t === filters.tag}">${esc(t)}</button></li>`)
           .join("")}</ul>` : ""}
       <a class="quill-link" href="#/new">✒ Write a new recipe into the book</a>
+      <img class="knot-band flip" src="knots/band.svg" alt="" aria-hidden="true">
     </div>
     ${folio("i", `${n} recipe${n === 1 ? "" : "s"}`)}`;
 
   const r = `
+    <img class="knot-corner tl" src="knots/corner.svg" alt="" aria-hidden="true">
+    <img class="knot-corner tr" src="knots/corner.svg" alt="" aria-hidden="true">
     <h2>Contents</h2>
-    ${fleuron("❧")}
-    <div id="contents">${contentsList(tag, q)}</div>
+    <div class="finder">
+      <input class="search" id="search" type="search" placeholder="Seek a dish or an ingredient…" value="${esc(filters.q)}" aria-label="Search recipes">
+      <div class="diet-filter" role="group" aria-label="Diet">
+        ${[["", "All recipes"], ["vegetarian", "Vegetarian"], ["vegan", "Vegan"]]
+          .map(([d, label]) => `<button class="tag" data-diet="${d}" aria-pressed="${d === filters.diet}">${
+            d === "vegetarian" ? `<span class="diet v">V</span>` : d === "vegan" ? `<span class="diet vg">VG</span>` : ""}${label}</button>`)
+          .join("")}
+      </div>
+    </div>
+    <div id="contents">${contentsList(filters)}</div>
+    <p class="legend"><span class="diet v">V</span> vegetarian <span class="diet vg">VG</span> vegan <span class="diet vg opt">VG</span> can be made vegan</p>
     ${folio("ii", "Contents")}`;
 
   paint(v, r, animate);
 
+  const hashFor = (f) => {
+    const p = new URLSearchParams();
+    if (f.tag) p.set("tag", f.tag);
+    if (f.diet) p.set("diet", f.diet);
+    if (f.q) p.set("q", f.q);
+    return `#/${p.size ? "?" + p : ""}`;
+  };
   const search = document.getElementById("search");
   search.addEventListener("input", () => {
-    const p = new URLSearchParams();
-    if (tag) p.set("tag", tag);
-    if (search.value) p.set("q", search.value);
-    history.replaceState(null, "", `#/${p.size ? "?" + p : ""}`);
+    filters.q = search.value;
+    history.replaceState(null, "", hashFor(filters));
     lastRoute = location.hash;
-    document.getElementById("contents").innerHTML = contentsList(tag, search.value);
+    document.getElementById("contents").innerHTML = contentsList(filters);
   });
-  verso.querySelectorAll(".tag").forEach((b) =>
+  verso.querySelectorAll(".tag[data-tag]").forEach((b) =>
     b.addEventListener("click", () => {
-      const p = new URLSearchParams();
-      const t = b.dataset.tag;
-      if (t !== tag) p.set("tag", t);
-      if (search.value) p.set("q", search.value);
-      location.hash = `#/${p.size ? "?" + p : ""}`;
+      location.hash = hashFor({ ...filters, q: search.value, tag: b.dataset.tag === filters.tag ? "" : b.dataset.tag });
+    }),
+  );
+  recto.querySelectorAll(".tag[data-diet]").forEach((b) =>
+    b.addEventListener("click", () => {
+      location.hash = hashFor({ ...filters, q: search.value, diet: b.dataset.diet });
     }),
   );
 }
@@ -244,6 +285,7 @@ function renderRecipe(slug, animate) {
     ${fleuron()}
     ${r.description ? `<p class="lede">${esc(r.description)}</p>` : ""}
     <div class="meta">
+      ${dietMarks(r) ? `<span class="diet-line">${dietMarks(r)}</span>` : ""}
       ${r.minutes ? `<span><span class="label">Time:</span> ${esc(fmtMinutes(r.minutes))}</span>` : ""}
       ${base ? `
         <span class="serves"><span class="label">Serves</span>
@@ -321,6 +363,8 @@ function composeCook(f) {
     .map((t) => (/^[\w-]+$/.test(t) ? t : JSON.stringify(t)));
   const lines = ["---", `title: ${yamlScalar(f.title || "Untitled")}`];
   if (f.servings) lines.push(`servings: ${f.servings}`);
+  if (f.course) lines.push(`course: ${f.course}`);
+  if (f.diet) lines.push(`diet: ${f.diet}`);
   if (tags.length) lines.push(`tags: [${tags.join(", ")}]`);
   if (f.time.trim()) lines.push(`time: ${yamlScalar(f.time)}`);
   if (f.description.trim()) lines.push(`description: ${yamlScalar(f.description)}`);
@@ -350,6 +394,7 @@ function renderNew(animate) {
       <dt>~{10%minutes}</dt><dd>a timer the reader may start</dd>
       <dt>&gt; A note</dt><dd>an aside, not a step</dd>
       <dt>== Sauce ==</dt><dd>a section heading</dd>
+      <dt>course: [lunch, dinner]</dt><dd>files it under both in the contents</dd>
     </dl>
     <p class="small">Leave a blank line between steps. Quantities scale with the servings, so write them for the number you give.</p>
     ${folio("✒", "Writing a recipe")}`;
@@ -362,6 +407,12 @@ function renderNew(animate) {
       <div class="row">
         <div><label for="f-servings">Serves</label><input id="f-servings" name="servings" type="number" min="1" placeholder="4"></div>
         <div><label for="f-time">Time</label><input id="f-time" name="time" placeholder="45 minutes"></div>
+      </div>
+      <div class="row">
+        <div><label for="f-course">Course</label>
+          <select id="f-course" name="course"><option value="">—</option><option>breakfast</option><option>lunch</option><option>dinner</option><option>pudding</option><option>baking</option><option>snack</option></select></div>
+        <div><label for="f-diet">Diet</label>
+          <select id="f-diet" name="diet"><option value="">—</option><option>vegetarian</option><option>vegan</option></select></div>
       </div>
       <label for="f-tags">Subjects, separated by commas</label>
       <input id="f-tags" name="tags" placeholder="sauce, vegetarian, quick">

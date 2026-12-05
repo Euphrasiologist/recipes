@@ -452,7 +452,7 @@ a:hover { color: var(--ink); }
 /* ---------- scribe (add recipe) ---------- */
 
 .scribe label { display: block; font: italic 17px var(--fell); color: var(--ink-soft); margin: .9em 0 .2em; }
-.scribe input, .scribe textarea {
+.scribe input, .scribe textarea, .scribe select {
   width: 100%;
   font: 18px var(--body);
   color: var(--ink);
@@ -561,3 +561,102 @@ a:hover { color: var(--ink); }
 }
 
 code { hyphens: none; font-size: .85em; font-family: ui-monospace, Menlo, monospace; }
+
+/* ---------- Celtic knotwork ---------- */
+
+.knot-band {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto 1.4em;
+  filter: drop-shadow(0 1px 0 rgba(255,246,220,.5));
+}
+.knot-band.flip { margin: 1.8em auto 0; transform: scaleY(-1); }
+
+.medallion {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  margin: 2.4vh auto 2vh;
+}
+.medallion img { position: absolute; filter: drop-shadow(0 1px 1px rgba(60,30,10,.25)); }
+.knot-ring { inset: 0; width: 100%; height: 100%; }
+.knot-heart { width: 64%; left: 18%; top: 17%; }
+
+.knot-corner {
+  position: absolute;
+  top: 20px;
+  width: 52px;
+  opacity: .9;
+}
+.knot-corner.tl { left: 22px; }
+.knot-corner.tr { right: 22px; transform: rotate(45deg); }
+
+/* ---------- contents: finder, courses, diet marks ---------- */
+
+.finder { margin: .4em 0 1.2em; text-align: center; }
+.finder .search { margin-top: .4em; }
+.diet-filter { display: flex; justify-content: center; flex-wrap: wrap; gap: .3em .6em; margin-top: .5em; }
+.diet-filter .tag::before { content: none; }
+.diet-filter .tag { display: inline-flex; align-items: center; gap: .35em; }
+
+.course { margin-bottom: .6em; }
+.course h3 {
+  font-family: var(--display);
+  font-style: normal;
+  font-size: 22px;
+  letter-spacing: .08em;
+  color: var(--rubric);
+  margin: 1em 0 .5em;
+  display: flex;
+  align-items: center;
+  gap: .6em;
+}
+.course h3::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--ink-faint), transparent);
+}
+.course:first-child h3 { margin-top: .2em; }
+.none { margin: 0 0 .4em 1.2em; font-style: italic; color: var(--ink-faint); font-size: 16px; }
+.found { text-align: center; font: italic 15px var(--fell); color: var(--ink-faint); margin: 0 0 .4em; }
+
+.diet {
+  --veg: #4a6b2e;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.55em;
+  height: 1.55em;
+  padding: 0 .2em;
+  margin-left: .45em;
+  border: 1.3px solid var(--veg);
+  border-radius: 999px;
+  font: 600 11.5px/1 var(--body);
+  letter-spacing: .02em;
+  color: var(--veg);
+  vertical-align: .2em;
+  font-style: normal;
+  background: rgba(255,250,235,.4);
+}
+.diet.vg { --veg: #2f5a2a; }
+.diet.opt { border-style: dashed; opacity: .75; }
+.diet-filter .diet, .legend .diet { margin-left: 0; }
+.tag[aria-pressed="true"] .diet { color: var(--paper-light); border-color: var(--paper-light); background: none; }
+.diet-line .diet:first-child { margin-left: 0; }
+
+.legend {
+  margin: 1.6em 0 0;
+  text-align: center;
+  font: italic 14.5px var(--fell);
+  color: var(--ink-faint);
+}
+.legend .diet { margin: 0 .25em 0 .9em; }
+.legend .diet:first-child { margin-left: 0; }
+
+@media (max-width: 820px) {
+  .medallion { width: 160px; height: 160px; }
+  .knot-corner { width: 38px; top: 14px; }
+  .knot-corner.tl { left: 14px; } .knot-corner.tr { right: 14px; }
+}
+@media print { .knot-band, .knot-corner, .medallion { display: none; } }

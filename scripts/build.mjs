@@ -106,17 +106,29 @@ function parseRecipe(file) {
     ),
   }));
 
+  const list = (v) => (v == null ? [] : (Array.isArray(v) ? v : [v])).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+  const tags = list(metadata.tags);
+  const diet = list(metadata.diet);
+  const marks = new Set([...tags, ...diet]);
+  const vegan = marks.has("vegan");
+  const vegetarian = vegan || marks.has("vegetarian");
+  const veganOption = !vegan && (marks.has("vegan-option") || marks.has("vegan option"));
+
   return {
     file,
     slug: slugify(title),
     title,
     description: metadata.description ?? null,
-    tags: metadata.tags ?? [],
+    tags,
+    diet,
+    vegetarian,
+    vegan,
+    veganOption,
     servings: typeof metadata.servings === "number" ? metadata.servings : null,
     minutes: minutes(metadata.time),
     author: metadata.author?.name ?? null,
     source: metadata.source ?? null,
-    course: metadata.course ?? null,
+    course: list(metadata.course),
     cuisine: metadata.cuisine ?? null,
     difficulty: metadata.difficulty ?? null,
     ingredients,
