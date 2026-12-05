@@ -8,14 +8,8 @@ the database: add or edit a file and the website rebuilds itself.
 
 ## Adding a recipe
 
-Pick whichever is easiest:
-
-1. **From the website.** Open *Write a new recipe into the book* on the title
-   page, fill in the form and press *Send to the book*. GitHub opens with the
-   file ready; press **Commit changes**.
-2. **On GitHub.** In `recipes/`, choose *Add file → Create new file*, name it
-   `Something Delicious.cook`, and write the recipe.
-3. **Locally.** Drop a `.cook` file into `recipes/`, commit and push.
+Add a `.cook` file to `recipes/`, either on GitHub (*Add file → Create new
+file* in the `recipes/` folder) or locally, then commit and push.
 
 To change a recipe, use the *✎ Amend this recipe* link at the foot of its page,
 or edit the file directly.

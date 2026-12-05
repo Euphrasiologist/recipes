@@ -2,7 +2,6 @@
 // into a two-page parchment spread. Routes:
 //   #/                 title page + contents   (?tag=…&q=… to filter)
 //   #/r/<slug>         a recipe
-//   #/new              write a new recipe
 
 const verso = document.getElementById("verso");
 const recto = document.getElementById("recto");
@@ -178,7 +177,6 @@ function renderIndex(params, animate) {
         <ul class="tags">${tags
           .map((t) => `<li><button class="tag" data-tag="${esc(t)}" aria-pressed="${t === filters.tag}">${esc(t)}</button></li>`)
           .join("")}</ul>` : ""}
-      <a class="quill-link" href="#/new">✒ Write a new recipe into the book</a>
       <img class="knot-band flip" src="knots/band.svg" alt="" aria-hidden="true">
     </div>
     ${folio("i", `${n} recipe${n === 1 ? "" : "s"}`)}`;
@@ -258,6 +256,11 @@ function stepHTML(items, r, factor) {
         return secs
           ? `<button class="timer" data-secs="${secs}" data-label="${esc(t.name || label)}" title="Start a ${esc(label)} timer">${esc(label)}</button>`
           : `<em>${esc(label)}</em>`;
+      }
+      if (it.type === "inlineQuantity") {
+        const q = r.inline?.[it.index];
+        // "200°C" and "5mm" read better without the space; "2 cm" style units keep it.
+        return q ? esc(fmtQty(q).replace(/^([\d.,½¼¾⅓⅔⅛⅜⅝⅞–-]+) (°\w|mm|cm|m)$/, "$1$2")) : "";
       }
       return esc(it.value ?? "");
     })
@@ -351,104 +354,6 @@ function renderMissing() {
   );
 }
 
-// ---------------------------------------------------------------- writing a new recipe
-
-function yamlScalar(s) {
-  s = s.trim();
-  return /^[\s\-?:,\[\]{}#&*!|>'"%@`]|: | #|\s$/.test(s) ? JSON.stringify(s) : s;
-}
-
-function composeCook(f) {
-  const tags = f.tags.split(",").map((t) => t.trim()).filter(Boolean)
-    .map((t) => (/^[\w-]+$/.test(t) ? t : JSON.stringify(t)));
-  const lines = ["---", `title: ${yamlScalar(f.title || "Untitled")}`];
-  if (f.servings) lines.push(`servings: ${f.servings}`);
-  if (f.course) lines.push(`course: ${f.course}`);
-  if (f.diet) lines.push(`diet: ${f.diet}`);
-  if (tags.length) lines.push(`tags: [${tags.join(", ")}]`);
-  if (f.time.trim()) lines.push(`time: ${yamlScalar(f.time)}`);
-  if (f.description.trim()) lines.push(`description: ${yamlScalar(f.description)}`);
-  lines.push("---", "", f.method.trim(), "");
-  return lines.join("\n");
-}
-
-const SAMPLE_METHOD = `> A note to the cook, if you have one.
-
-Melt @butter{30%g} in a #saucepan{} over a low heat. Add @onion{1}(finely chopped) and cook gently for ~{8%minutes}.
-
-Stir in @flour{2%tbsp}, then slowly whisk in @milk{500%ml}. Season with @salt{} and @?nutmeg{1%pinch}.`;
-
-function renderNew(animate) {
-  const v = `
-    <p class="kicker">on the art of</p>
-    <h1>Writing a Recipe</h1>
-    ${fleuron()}
-    <p class="lede">Every recipe in this book is a small text file in the <a href="https://cooklang.org/docs/spec/" target="_blank" rel="noopener">Cooklang</a> manner, kept in the <code>recipes/</code> folder. Write one here, send it to the book, and within a minute or two it is bound in among the rest.</p>
-    <h3>The marks of the scribe</h3>
-    <dl class="cheat">
-      <dt>@salt</dt><dd>an ingredient of one word</dd>
-      <dt>@olive oil{2%tbsp}</dt><dd>several words, with quantity &amp; unit</dd>
-      <dt>@onion{1}(diced)</dt><dd>a note on its preparation</dd>
-      <dt>@?coriander{}</dt><dd>optional, listed under “to serve”</dd>
-      <dt>#pan{}</dt><dd>a piece of cookware</dd>
-      <dt>~{10%minutes}</dt><dd>a timer the reader may start</dd>
-      <dt>&gt; A note</dt><dd>an aside, not a step</dd>
-      <dt>== Sauce ==</dt><dd>a section heading</dd>
-      <dt>course: [lunch, dinner]</dt><dd>files it under both in the contents</dd>
-    </dl>
-    <p class="small">Leave a blank line between steps. Quantities scale with the servings, so write them for the number you give.</p>
-    ${folio("✒", "Writing a recipe")}`;
-
-  const r = `
-    <h2>A New Recipe</h2>
-    <form class="scribe" id="scribe" autocomplete="off">
-      <label for="f-title">Title</label>
-      <input id="f-title" name="title" required placeholder="Grandmother’s White Sauce">
-      <div class="row">
-        <div><label for="f-servings">Serves</label><input id="f-servings" name="servings" type="number" min="1" placeholder="4"></div>
-        <div><label for="f-time">Time</label><input id="f-time" name="time" placeholder="45 minutes"></div>
-      </div>
-      <div class="row">
-        <div><label for="f-course">Course</label>
-          <select id="f-course" name="course"><option value="">—</option><option>breakfast</option><option>lunch</option><option>dinner</option><option>pudding</option><option>baking</option><option>snack</option></select></div>
-        <div><label for="f-diet">Diet</label>
-          <select id="f-diet" name="diet"><option value="">—</option><option>vegetarian</option><option>vegan</option></select></div>
-      </div>
-      <label for="f-tags">Subjects, separated by commas</label>
-      <input id="f-tags" name="tags" placeholder="sauce, vegetarian, quick">
-      <label for="f-desc">A line of description</label>
-      <input id="f-desc" name="description" placeholder="Smooth, comforting, endlessly useful.">
-      <label for="f-method">The method, in Cooklang</label>
-      <textarea id="f-method" name="method" spellcheck="true">${esc(SAMPLE_METHOD)}</textarea>
-      <button class="btn" type="submit">Send to the book</button>
-      <button class="btn ghost" type="button" id="copy">Copy the text</button>
-      <p class="small" id="scribe-msg">“Send to the book” opens GitHub with the file ready; press <em>Commit changes</em> there and the website rebuilds itself.</p>
-    </form>
-    ${folio("✒", "")}`;
-
-  paint(v, r, animate);
-  document.title = "Write a recipe · Our Recipe Book";
-
-  const form = document.getElementById("scribe");
-  const read = () => Object.fromEntries(new FormData(form));
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const f = read();
-    const name = (f.title || "Untitled").replace(/[\/\\:*?"<>|]/g, "").trim();
-    const url = `https://github.com/${book.repo}/new/${book.branch}?filename=${encodeURIComponent(`recipes/${name}.cook`)}&value=${encodeURIComponent(composeCook(f))}`;
-    window.open(url, "_blank", "noopener");
-  });
-  document.getElementById("copy").addEventListener("click", async () => {
-    const msg = document.getElementById("scribe-msg");
-    try {
-      await navigator.clipboard.writeText(composeCook(read()));
-      msg.textContent = "Copied. Paste it into a new .cook file in the recipes/ folder.";
-    } catch {
-      msg.textContent = "Could not reach the clipboard here.";
-    }
-  });
-}
-
 // ---------------------------------------------------------------- timers
 
 const timers = [];
@@ -525,7 +430,6 @@ function route() {
   if (animate) window.scrollTo({ top: 0 });
   document.title = "Our Recipe Book";
   if (parts[0] === "r" && parts[1]) renderRecipe(parts[1], animate);
-  else if (parts[0] === "new") renderNew(animate);
   else renderIndex(params, animate);
 }
 

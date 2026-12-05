@@ -290,12 +290,6 @@ a:hover { color: var(--ink); }
 }
 .tag[aria-pressed="true"]::before { color: var(--paper-edge); }
 
-.quill-link {
-  display: inline-block;
-  margin-top: 2.2em;
-  font: italic 18px var(--fell);
-}
-
 /* ---------- contents ---------- */
 
 .toc { list-style: none; margin: 0; padding: 0; }
@@ -449,42 +443,6 @@ a:hover { color: var(--ink); }
 .amend a { color: var(--ink-faint); }
 .amend a:hover { color: var(--rubric); }
 
-/* ---------- scribe (add recipe) ---------- */
-
-.scribe label { display: block; font: italic 17px var(--fell); color: var(--ink-soft); margin: .9em 0 .2em; }
-.scribe input, .scribe textarea, .scribe select {
-  width: 100%;
-  font: 18px var(--body);
-  color: var(--ink);
-  background: rgba(255, 250, 235, .45);
-  border: 1px solid rgba(138,115,88,.55);
-  border-radius: 2px;
-  padding: .35em .5em;
-}
-.scribe textarea { min-height: 15em; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 14.5px; line-height: 1.5; resize: vertical; }
-.scribe input:focus, .scribe textarea:focus { outline: none; border-color: var(--rubric); background: rgba(255,250,235,.7); }
-.scribe .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1em; }
-.btn {
-  display: inline-block;
-  margin: 1.2em .6em 0 0;
-  padding: .45em 1.1em;
-  font: 18px var(--display);
-  letter-spacing: .05em;
-  color: var(--paper-light);
-  background: var(--rubric);
-  border: 0;
-  border-radius: 3px;
-  box-shadow: 0 2px 0 #5e1c11, 0 3px 6px rgba(0,0,0,.25);
-  cursor: pointer;
-  text-decoration: none;
-}
-.btn:hover { background: #a3392a; color: var(--paper-light); }
-.btn.ghost { background: transparent; color: var(--rubric); box-shadow: inset 0 0 0 1px var(--rubric); }
-.cheat { font-size: 16.5px; }
-.cheat dt { font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: var(--rubric); margin-top: .6em; }
-.cheat dd { margin: 0 0 0 1em; font-style: italic; color: var(--ink-soft); }
-.small { font-size: 15.5px; color: var(--ink-soft); font-style: italic; }
-
 /* ---------- timers (hourglass panel) ---------- */
 
 .hourglass {
@@ -542,7 +500,6 @@ a:hover { color: var(--ink); }
   .ribbon { right: 12%; height: 80px; width: 18px; }
   .step { grid-template-columns: 1.8em 1fr; }
   .step .n { font-size: 26px; }
-  .scribe .row { grid-template-columns: 1fr; }
   .lede, .step { text-align: left; }
 }
 

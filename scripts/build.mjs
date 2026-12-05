@@ -95,6 +95,8 @@ function parseRecipe(file) {
     listed: c.relation?.type !== "reference",
   }));
   const timers = recipe.timers.map((t) => ({ name: t.name, qty: quantity(t.quantity) }));
+  // Quantities written in plain text, e.g. "200°C" or "5mm".
+  const inline = (recipe.inline_quantities ?? []).map(quantity);
 
   // Sections -> blocks of steps and notes.
   const sections = recipe.sections.map((s) => ({
@@ -134,6 +136,7 @@ function parseRecipe(file) {
     ingredients,
     cookware,
     timers,
+    inline,
     sections,
     problems: problems || null,
     hasError,
