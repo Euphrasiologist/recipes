@@ -228,10 +228,49 @@ function renderIndex(params, animate) {
 
 // ---------------------------------------------------------------- a recipe
 
-function ingredientLine(ing, factor) {
-  const amt = fmtQty(ing.qty, factor);
-  return `<li>${amt ? `<span class="amt">${esc(amt)}</span> ` : ""}${esc(ing.name)}${
-    ing.note ? `<span class="note">, ${esc(ing.note)}</span>` : ""}</li>`;
+// The same ingredient used at several stages becomes one line in the list.
+// Amounts in the same unit are added; different units are shown as "1 tbsp + 2 tsp".
+function combineIngredients(list) {
+  const byName = new Map();
+  for (const ing of list) {
+    const key = ing.name.trim().toLowerCase();
+    if (!byName.has(key)) byName.set(key, { name: ing.name, qtys: [], notes: [], unmeasured: 0 });
+    const line = byName.get(key);
+    if (ing.note && !line.notes.includes(ing.note)) line.notes.push(ing.note);
+    if (!ing.qty) { line.unmeasured++; continue; }
+    const q = { ...ing.qty };
+    if (q.kind === "number") { q.from = q.to = q.value; }
+    const same = q.kind !== "text" && line.qtys.find((x) =>
+      x.kind !== "text" && x.scalable === q.scalable && (x.unit || "").toLowerCase() === (q.unit || "").toLowerCase());
+    if (!same) { line.qtys.push(q); continue; }
+    same.from += q.from;
+    same.to += q.to;
+    same.value = same.from;
+    if (q.kind === "range") same.kind = "range";
+  }
+  return [...byName.values()].map((l) => {
+    // Measured in one step, "to taste" in another.
+    if (l.qtys.length && l.unmeasured) l.notes.push("plus extra");
+    return l;
+  });
+}
+
+function plural(name) {
+  if (/s$/i.test(name)) return name;
+  if (/leaf$/i.test(name)) return name.replace(/f$/i, "ves");
+  if (/(tomato|potato|x|ch|sh)$/i.test(name)) return `${name}es`;
+  if (/[^aeiou]y$/i.test(name)) return name.replace(/y$/i, "ies");
+  return `${name}s`;
+}
+
+function ingredientLine(line, factor) {
+  const amt = line.qtys.map((q) => fmtQty(q, factor)).filter(Boolean).join(" + ");
+  // Things counted rather than measured: "1 lemon", "2 lemons".
+  const [q] = line.qtys;
+  const counted = line.qtys.length === 1 && !q.unit && q.kind !== "text";
+  const name = counted && q.to * (q.scalable ? factor : 1) > 1 ? plural(line.name) : line.name;
+  return `<li>${amt ? `<span class="amt">${esc(amt)}</span> ` : ""}${esc(name)}${
+    line.notes.length ? `<span class="note">, ${esc(line.notes.join("; "))}</span>` : ""}</li>`;
 }
 
 function stepHTML(items, r, factor) {
@@ -304,8 +343,8 @@ function renderRecipe(slug, animate) {
     ${r.tags.length ? `<ul class="tags recipe-tags">${r.tags.map((t) => `<li><a class="tag" href="#/?tag=${encodeURIComponent(t)}">${esc(t)}</a></li>`).join("")}</ul>` : ""}
 
     <h2>Ingredients</h2>
-    <ul class="ingredients">${main.map((i) => ingredientLine(i, factor)).join("")}</ul>
-    ${optional.length ? `<h3>To serve, if you like</h3><ul class="ingredients">${optional.map((i) => ingredientLine(i, factor)).join("")}</ul>` : ""}
+    <ul class="ingredients">${combineIngredients(main).map((i) => ingredientLine(i, factor)).join("")}</ul>
+    ${optional.length ? `<h3>To serve, if you like</h3><ul class="ingredients">${combineIngredients(optional).map((i) => ingredientLine(i, factor)).join("")}</ul>` : ""}
     ${tools.length ? `<h3>You will need</h3><ul class="ingredients">${tools.map((c) => `<li>${esc(c.name)}${c.note ? `<span class="note">, ${esc(c.note)}</span>` : ""}</li>`).join("")}</ul>` : ""}
     ${folio(page, r.title)}`;
 
